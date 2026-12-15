@@ -1,3 +1,4 @@
+const { setTimeout: wait } = require('node:timers/promises');
 const ms = require('ms');
 const { EmbedBuilder, AuditLogEvent, userMention } = require('discord.js');
 const { guildId } = require('../config');
@@ -11,6 +12,26 @@ const greenShareEmoji = '<:green_share:1146460194868572201>';
 const redShareEmoji = '<:red_share:1146460209280196648>';
 const vcJoinEmoji = '<:vcjoin:1150467176143278110>';
 const vcLeaveEmoji = '<:vcleave:1150467193457360996>';
+
+const kickMaxAge = 10000;
+
+async function findRecentKick(member) {
+    // audit log kan bli oppdatert litt senere
+    await wait(1000);
+
+    try {
+        const auditLogs = await member.guild.fetchAuditLogs({
+            type: AuditLogEvent.MemberKick,
+            limit: 5
+        });
+
+        return auditLogs.entries.find(
+            entry => entry.targetId === member.id && Date.now() - entry.createdTimestamp < kickMaxAge
+        );
+    } catch (error) {
+        console.error(`Could not fetch audit logs - ${error}`);
+    }
+}
 
 function validate(member) {
     if (!member || member?.guild.id !== guildId) return false;
@@ -44,15 +65,11 @@ module.exports = async client => {
     client.on('guildMemberRemove', async member => {
         if (!validate(member)) return;
 
-        const auditLogs = await member.guild.fetchAuditLogs({
-            type: AuditLogEvent.MemberKick,
-            limit: 1
-        });
+        const leftAt = Date.now();
+        const kick = await findRecentKick(member);
 
-        const latestKick = auditLogs.entries.first();
-
-        if (latestKick && latestKick?.targetId === member.id) {
-            const { executor, reason } = latestKick;
+        if (kick) {
+            const { executor, reason } = kick;
 
             const embed = new EmbedBuilder()
                 .setAuthor({ name: 'Member Kicked', iconURL: member.user.displayAvatarURL() })
@@ -70,7 +87,7 @@ module.exports = async client => {
 
         const embed = new EmbedBuilder()
             .setTitle(`${redShareEmoji} Member Left`)
-            .setDescription(`${member.user} left <t:${Math.ceil(Date.now() / 1000)}:T>`)
+            .setDescription(`${member.user} left <t:${Math.ceil(leftAt / 1000)}:T>`)
             .setThumbnail(member.user.displayAvatarURL())
             .setFooter({ text: `ID: ${member.id}` })
             .setColor('#FF5C5C');
@@ -98,12 +115,8 @@ module.exports = async client => {
         modChannel.send({ embeds: [embed] });
     });
 
-    client.on('guildBanRemove', async unban => {
+    client.on('guildBanRemove', unban => {
         if (unban.guild.id !== guildId) return;
-
-        if (unban.partial) {
-            unban = await unban.fetch();
-        }
 
         const { user } = unban;
 
