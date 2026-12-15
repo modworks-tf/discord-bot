@@ -11,6 +11,13 @@ const tierId = '808709068653854783';
 
 const rules = 'https://discord.com/channels/792094075239006228/792094470769606678/913328075406708796';
 
+function getOrdinalSuffix(number) {
+    const lastTwoDigits = number % 100;
+    if (lastTwoDigits >= 11 && lastTwoDigits <= 13) return 'th';
+
+    return { 1: 'st', 2: 'nd', 3: 'rd' }[number % 10] ?? 'th';
+}
+
 module.exports = client => {
     client.on('guildMemberAdd', async member => {
         const guildId = member.guild.id;
@@ -24,7 +31,12 @@ module.exports = client => {
 
         const startCoins = 100;
 
-        await member.roles.add(tierId);
+        try {
+            await member.roles.add(tierId);
+        } catch (error) {
+            console.error(`Could not add tier role - ${error}`);
+        }
+
         await economy.addCoins(guildId, member.id, startCoins);
 
         const embed = new EmbedBuilder()
@@ -34,7 +46,7 @@ module.exports = client => {
             )
             .addFields({
                 name: 'Important notes',
-                value: '- All the TF2-mods can be found in <#792094383973072926>\n- To find a specific mod, use the command `/mods`\n- Use the command `/notify` to get notified whenever there is a giveaway, new video, stream or event ongoing'
+                value: '- All the TF2-mods can be found in <#792094383973072926>\n- To find a specific mod, use the command `/mods`'
             })
             .setColor('#242429');
 
@@ -85,24 +97,9 @@ module.exports = client => {
         ctx.fillText(shorten(member.displayName, 10), 389, 48);
 
         // Welcome text
-        const lastDigit = String(memberCount).slice(-1);
-        let time = 'th';
-
-        switch (lastDigit) {
-            case '1':
-                time = 'st';
-                break;
-            case '2':
-                time = 'nd';
-                break;
-            case '3':
-                time = 'rd';
-                break;
-        }
-
         ctx.fillStyle = '#DDDDDD';
         ctx.font = `36px ${font}`;
-        ctx.fillText(`You are the ${memberCount}${time} member`, 301, 122);
+        ctx.fillText(`You are the ${memberCount}${getOrdinalSuffix(memberCount)} member`, 301, 122);
 
         // Avatar
         x = 84;
