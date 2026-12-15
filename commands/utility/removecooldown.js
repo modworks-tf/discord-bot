@@ -32,14 +32,15 @@ module.exports = {
             name: command
         });
 
-        if (!result) {
+        if (!result?.cooldown) {
             return await interaction.reply({
                 content: `${failed} There was an error while trying to find a cooldown for that command`,
                 flags: MessageFlags.Ephemeral
             });
         }
 
-        await result.deleteOne();
+        result.cooldown = 0;
+        await result.save();
         await interaction.reply(
             target === interaction.user
                 ? `${success} Cleared your cooldown for \`${command}\` command`

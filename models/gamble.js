@@ -12,6 +12,11 @@ const gambleSchema = Schema({
     times: {
         type: Number,
         default: 1
+    },
+    // Days since epoch (UTC)
+    last: {
+        type: Number,
+        default: 0
     }
 });
 

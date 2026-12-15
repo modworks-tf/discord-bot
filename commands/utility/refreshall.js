@@ -21,18 +21,7 @@ module.exports = {
             let count = 0;
 
             for (const doc of await profileSchema.find({ guildId })) {
-                const obj = doc.toObject();
-                const keys = Object.keys(obj);
-
-                await doc.deleteOne();
-
-                const profile = await new profileSchema();
-
-                for (key of keys) {
-                    profile[key] = obj[key];
-                }
-
-                await profile.save();
+                await profileSchema.replaceOne({ _id: doc._id }, doc.toObject());
                 count++;
             }
 

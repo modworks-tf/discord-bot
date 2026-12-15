@@ -1,11 +1,7 @@
 const cooldownSchema = require('../models/cooldown');
 
 module.exports.removeCooldown = async (guildId, userId, name) => {
-    const cooldown = await cooldownSchema.findOne({ guildId, userId, name });
-
-    if (cooldown) {
-        await cooldown.deleteOne();
-    }
+    await cooldownSchema.updateOne({ guildId, userId, name }, { cooldown: 0 });
 };
 
 module.exports.addCooldown = async (guildId, userId, name, cooldown) => {

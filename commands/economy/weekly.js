@@ -18,13 +18,14 @@ module.exports = {
         const userId = interaction.user.id;
 
         const today = new Date();
+        const weeks = Math.floor(today / 6.048e8); // Changes every Thursday at 00:00 UTC
         const daysUntil = (11 - today.getDay()) % 7 || 7; // Thursday
         const nextDay = new Date(today.getTime() + daysUntil * 24 * 60 * 60 * 1000);
         const midnight = new Date(nextDay.getUTCFullYear(), nextDay.getUTCMonth(), nextDay.getUTCDate(), 0, 0, 0, 0);
 
         let result = await weeklySchema.findOne({ userId });
 
-        if (result?.claimed) {
+        if (result?.last === weeks) {
             return await interaction.reply({
                 content: `${failed} You can claim your weekly reward <t:${Math.ceil(midnight.getTime() / 1000)}:R>`,
                 flags: MessageFlags.Ephemeral
@@ -55,7 +56,7 @@ module.exports = {
         await weeklySchema.updateOne(
             { userId },
             {
-                claimed: true
+                last: weeks
             }
         );
         await economy.addCoins(guildId, userId, coins);

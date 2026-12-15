@@ -100,6 +100,7 @@ module.exports = {
         let cooldownAmount = command?.cooldown ? ms(command.cooldown) : 0;
 
         const now = Date.now();
+        const days = Math.floor(now / 1000 / 60 / 60 / 24);
 
         if (!profile) {
             profile = await new profileSchema({ guildId, userId }).save();
@@ -132,16 +133,13 @@ module.exports = {
                         flags: MessageFlags.Ephemeral
                     });
                 }
-
-                await result.deleteOne();
             }
 
-            await new cooldownSchema({
-                guildId,
-                userId,
-                name: command.data.name,
-                cooldown: cooldownAmount
-            }).save();
+            await cooldownSchema.updateOne(
+                { guildId, userId, name: command.data.name },
+                { cooldown: cooldownAmount },
+                { upsert: true }
+            );
         } else {
             if (!interaction.client.cooldown.has(command.data.name)) {
                 interaction.client.cooldown.set(command.data.name, new Collection());
@@ -169,6 +167,11 @@ module.exports = {
                 const result = await gambleSchema.findOne({ guildId, userId });
 
                 if (result) {
+                    if (result.last !== days) {
+                        result.times = 0;
+                        result.last = days;
+                    }
+
                     if (result.times === 15) {
                         return await interaction.reply(`${failed} You cannot gamble more today`);
                     }
@@ -176,26 +179,18 @@ module.exports = {
                     result.times++;
                     await result.save();
                 } else {
-                    await new gambleSchema({ guildId, userId }).save();
+                    await new gambleSchema({ guildId, userId, last: days }).save();
                 }
             }
         }
 
-        let commandUsage = await commandsSchema.findOne({ guildId, userId });
         let usages = await usagesSchema.findOne({ guildId });
-
-        if (!commandUsage) {
-            commandUsage = await new commandsSchema({ guildId, userId }).save();
-        }
 
         if (!usages) {
             usages = await new usagesSchema({ guildId }).save();
         }
 
-        const commandsObj = commandUsage.toObject();
         const usagesObj = usages.toObject();
-
-        const days = Math.floor(now / 1000 / 60 / 60 / 24);
 
         if (!usagesObj.days[days]) {
             usagesObj.days[days] = [];
@@ -207,12 +202,15 @@ module.exports = {
             ? usages.days[days].length
             : 0;
 
-        commandsObj.commands[command.data.name] = (commandsObj.commands[command.data.name] || 0) + 1;
         usagesObj.days[days][usageIndex] = command.data.name;
         usagesObj.days[days][usageIndex + 1] = (usagesObj.days[days][usageIndex + 1] || 0) + 1;
 
-        await commandsSchema.updateOne({ guildId, userId }, { $set: { commands: commandsObj.commands } });
-        await usagesSchema.updateOne({ guildId }, { $set: { days: usagesObj.days } });
+        await commandsSchema.updateOne(
+            { guildId, userId },
+            { $inc: { [`commands.${command.data.name}`]: 1 } },
+            { upsert: true }
+        );
+        await usagesSchema.updateOne({ guildId }, { $set: { [`days.${days}`]: usagesObj.days[days] } });
 
         try {
             await command.execute(interaction);

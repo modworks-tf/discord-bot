@@ -60,7 +60,11 @@ module.exports = {
 
         const wait = 60000;
 
-        await new bankrobSchema({ guildId, userId: target.id }).save();
+        await bankrobSchema.updateOne(
+            { guildId, userId: target.id },
+            { guildId, userId: target.id },
+            { upsert: true }
+        );
 
         const embed = new EmbedBuilder()
             .setAuthor({ name: 'Bank Heist', iconURL: interaction.user.displayAvatarURL() })

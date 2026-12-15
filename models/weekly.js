@@ -5,9 +5,10 @@ const weeklySchema = Schema({
         type: String,
         required: true
     },
-    claimed: {
-        type: Boolean,
-        default: false
+    // Weeks since epoch (UTC)
+    last: {
+        type: Number,
+        default: 0
     }
 });
 

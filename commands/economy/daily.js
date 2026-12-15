@@ -33,14 +33,13 @@ module.exports = {
 
         let result = await dailySchema.findOne({ userId });
 
-        if (result?.claimed) {
+        if (result?.last === days) {
             return await interaction.reply({
                 content: `${failed} You can claim your daily reward <t:${Math.ceil(midnight.getTime() / 1000)}:R>`,
                 flags: MessageFlags.Ephemeral
             });
         } else if (days > result?.last + 1) {
-            await result.deleteOne();
-            result = null;
+            result.streak = 0;
         }
 
         const level = await levels.getLevel(guildId, userId);
@@ -116,7 +115,6 @@ module.exports = {
             { userId },
             {
                 streak: newStreak,
-                claimed: true,
                 last: days
             }
         );
