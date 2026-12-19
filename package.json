@@ -1,4 +1,12 @@
 {
+  "name": "modworks-jarvis",
+  "private": true,
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@napi-rs/canvas": "^1.0.0",
     "axios": "^1.16.1",
