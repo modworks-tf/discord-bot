@@ -35,7 +35,7 @@ module.exports = {
         }
 
         try {
-            target.timeout(null);
+            await target.timeout(null);
 
             const channel = await interaction.guild.channels.cache.get(serverlog);
 
@@ -47,7 +47,7 @@ module.exports = {
                 .setTimestamp()
                 .setColor('#00E09D');
 
-            channel.send({ embeds: [embed] });
+            channel?.send({ embeds: [embed] });
             await interaction.reply(`${success} Unmuted ${target.user.username}`);
         } catch {
             await interaction.reply({

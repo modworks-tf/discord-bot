@@ -97,12 +97,12 @@ module.exports = {
             let worth = profile.coins + profile.bank.amount;
 
             if (Object.keys(inventory)) {
-                for (i in inventory) {
+                for (const i in inventory) {
                     const item = itemData.find(el => {
                         return el.id === i;
                     });
 
-                    if (!item.price.sell) continue;
+                    if (!item?.price.sell) continue;
 
                     worth += item.price.sell * inventory[i];
                 }
@@ -167,14 +167,14 @@ module.exports = {
 
             for (const s of staff) {
                 const role = guild.roles.cache.get(s);
-                staffSize += role.members.size;
+                staffSize += role?.members.size || 0;
             }
 
             const invites = await guild.invites.fetch();
             const arr = [...invites];
             let visits = 0;
 
-            for (i of arr) {
+            for (const i of arr) {
                 visits += i[1].uses;
             }
 
@@ -220,6 +220,7 @@ module.exports = {
             const roleObj = interaction.options.getRole('role');
             const role = interaction.guild.roles.cache.get(roleObj.id);
 
+            await interaction.deferReply();
             await interaction.guild.members.fetch();
 
             const embed = new EmbedBuilder()
@@ -238,11 +239,11 @@ module.exports = {
                     { name: 'Mentionable', value: role.mentionable ? 'Yes' : 'No', inline: true },
                     { name: 'Hoisted', value: role.hoist ? 'Yes' : 'No', inline: true },
                     { name: 'Linked', value: role.managed ? 'Yes' : 'No', inline: true },
-                    { name: 'Role Permissions', value: role.permissions.toArray().join(', ') }
+                    { name: 'Role Permissions', value: role.permissions.toArray().join(', ') || 'None' }
                 )
                 .setColor(role.hexColor);
 
-            await interaction.reply({ embeds: [embed] });
+            await interaction.editReply({ embeds: [embed] });
         } else if (command === 'emoji') {
             const emojiId = interaction.options.getString('emoji');
             const emoji = interaction.client.emojis.cache.get(emojiId);
@@ -265,7 +266,7 @@ module.exports = {
             const input = interaction.options.getString('item');
 
             const item = itemData.find(i => {
-                return i.name.toLowerCase() === input || i.id === input;
+                return i.name.toLowerCase() === input.toLowerCase() || i.id === input;
             });
 
             if (!item) {
@@ -294,7 +295,7 @@ module.exports = {
             }
 
             if (item.chance) {
-                const items = itemData.filter(i => i.type === item.type);
+                const items = itemData.filter(i => i.type === item.type && i.chance);
 
                 const weight = item.chance * 1000;
                 const totalWeight = [].concat(...items.map(obj => Array(obj.chance * 1000).fill(obj))).length;
