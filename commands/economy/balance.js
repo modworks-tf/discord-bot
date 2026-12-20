@@ -33,12 +33,12 @@ module.exports = {
         let worth = balance + bankBalance;
 
         if (Object.keys(inventory)) {
-            for (i in inventory) {
+            for (const i in inventory) {
                 const item = itemData.find(el => {
                     return el.id === i;
                 });
 
-                if (!item.price.sell) continue;
+                if (!item?.price.sell) continue;
 
                 worth += item.price.sell * inventory[i];
             }

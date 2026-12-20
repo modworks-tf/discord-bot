@@ -19,9 +19,7 @@ module.exports = {
 
         const today = new Date();
         const weeks = Math.floor(today / 6.048e8); // Changes every Thursday at 00:00 UTC
-        const daysUntil = (11 - today.getDay()) % 7 || 7; // Thursday
-        const nextDay = new Date(today.getTime() + daysUntil * 24 * 60 * 60 * 1000);
-        const midnight = new Date(nextDay.getUTCFullYear(), nextDay.getUTCMonth(), nextDay.getUTCDate(), 0, 0, 0, 0);
+        const midnight = new Date((weeks + 1) * 6.048e8); // Next Thursday at 00:00 UTC
 
         let result = await weeklySchema.findOne({ userId });
 

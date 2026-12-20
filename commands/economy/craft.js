@@ -28,10 +28,12 @@ module.exports = {
             new StringSelectMenuBuilder().setCustomId('craft').setMinValues(1).setMaxValues(1)
         );
 
-        let balance = await economy.getCoins(guildId, userId);
-        const inventory = await items.getItems(guildId, userId);
+        const startBalance = await economy.getCoins(guildId, userId);
+        const startInventory = await items.getItems(guildId, userId);
 
         for (const item of crafts) {
+            let balance = startBalance;
+            const inventory = { ...startInventory };
             const reqItems = Object.keys(item.required);
             const reqAmounts = Object.values(item.required);
 

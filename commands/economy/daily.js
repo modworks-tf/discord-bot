@@ -29,7 +29,7 @@ module.exports = {
 
         const date = new Date();
         const days = Math.floor(date / 8.64e7);
-        const midnight = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1, 0, 0, 0, 0);
+        const midnight = new Date((days + 1) * 8.64e7);
 
         let result = await dailySchema.findOne({ userId });
 
