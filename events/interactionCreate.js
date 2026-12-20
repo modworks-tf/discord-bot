@@ -216,10 +216,17 @@ module.exports = {
             await command.execute(interaction);
         } catch (error) {
             console.error(error);
-            await interaction.reply({
-                content: `${failed} There was an error while executing this command`,
-                flags: MessageFlags.Ephemeral
-            });
+            const content = `${failed} There was an error while executing this command`;
+
+            try {
+                if (interaction.deferred || interaction.replied) {
+                    await interaction.editReply({ content, embeds: [], files: [] });
+                } else {
+                    await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+                }
+            } catch (replyError) {
+                console.error(replyError);
+            }
         }
     }
 };
