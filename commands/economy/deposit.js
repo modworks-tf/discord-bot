@@ -40,14 +40,14 @@ module.exports = {
 
         if (!balance || balance <= 0) {
             return await interaction.reply({
-                content: `${failed} You do not have any ${coinsEmoji} in your bank`,
+                content: `${failed} You do not have any ${coinsEmoji} to deposit`,
                 flags: MessageFlags.Ephemeral
             });
         }
 
         if (balance < amount) {
             return await interaction.reply({
-                content: `${failed} You do not have enough ${coinsEmoji} in your bank for that`,
+                content: `${failed} You do not have enough ${coinsEmoji} for that`,
                 flags: MessageFlags.Ephemeral
             });
         }
