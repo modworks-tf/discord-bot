@@ -42,23 +42,24 @@ module.exports = {
     async execute(interaction) {
         const filter = interaction.options.getString('filter');
         const amount = interaction.options.getInteger('amount');
+        let deleted;
 
         switch (filter) {
             case 'all':
                 const allMessages = await interaction.channel.messages.fetch({ limit: amount });
-                await interaction.channel.bulkDelete(allMessages, true);
+                deleted = await interaction.channel.bulkDelete(allMessages, true);
 
                 break;
             case 'bots':
                 const bots = await interaction.channel.messages.fetch({ limit: amount });
                 const botMessages = bots.filter(message => message.author.bot);
-                await interaction.channel.bulkDelete(botMessages, true);
+                deleted = await interaction.channel.bulkDelete(botMessages, true);
 
                 break;
             case 'humans':
                 const humans = await interaction.channel.messages.fetch({ limit: amount });
                 const humanMessages = humans.filter(message => !message.author.bot);
-                await interaction.channel.bulkDelete(humanMessages, true);
+                deleted = await interaction.channel.bulkDelete(humanMessages, true);
 
                 break;
             case 'matchtext':
@@ -74,11 +75,11 @@ module.exports = {
                 const matchedText = await interaction.channel.messages.fetch({ limit: amount });
                 const matchedTextMessages = matchedText.filter(message => message.content == text);
 
-                await interaction.channel.bulkDelete(matchedTextMessages, true);
+                deleted = await interaction.channel.bulkDelete(matchedTextMessages, true);
 
                 break;
         }
 
-        await interaction.reply({ content: `${success} Purged ${amount} message${amount > 1 ? 's' : ''}` });
+        await interaction.reply({ content: `${success} Purged ${deleted.size} message${deleted.size !== 1 ? 's' : ''}` });
     }
 };
