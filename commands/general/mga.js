@@ -1,4 +1,5 @@
 const path = require('node:path');
+const dgram = require('node:dgram');
 const axios = require('axios').default;
 const cheerio = require('cheerio');
 const SteamID = require('steamid');
@@ -8,12 +9,12 @@ const { apiKey } = require('../../config');
 
 const profileSchema = require('../../models/profile');
 const mgaLink = 'https://mga.jumpacademy.tf/profile/?id=';
-const serversLink = 'https://www.battlemetrics.com/servers/tf2/';
+const serversLink = 'https://mga.jumpacademy.tf/servers/';
 const steamLink = 'https://jumpacademy.tf/connect/';
 const leaderboardLink = 'https://mga.jumpacademy.tf/leaderboard/';
 const steamProfileLink = 'https://steamcommunity.com/profiles/';
-const profileRegex = /^https:\/\/steamcommunity\.com\/profiles\/\d+$/;
-const vanityRegex = /^https:\/\/steamcommunity\.com\/id\/[A-Za-z0-9_-]+$/;
+const profileRegex = /^https:\/\/steamcommunity\.com\/profiles\/\d+\/?$/;
+const vanityRegex = /^https:\/\/steamcommunity\.com\/id\/[A-Za-z0-9_-]+\/?$/;
 const vanityLink = `http://api.steampowered.com/ISteamUser/ResolveVanityURL/v0001/?key=${apiKey}&vanityurl=`;
 
 const failed = '<:failed:1109558702740078654>';
@@ -44,11 +45,11 @@ const data = new SlashCommandBuilder()
 					.setName('location')
 					.setDescription('The server of choice')
 					.addChoices(
-						{ name: 'EU', value: '29680856' },
-						{ name: 'Asia', value: '28983345' },
-						{ name: 'US West', value: '16061235' },
-						{ name: 'US Central', value: '29672598' },
-						{ name: 'US East', value: '6150771' }
+						{ name: 'EU', value: 'EU' },
+						{ name: 'Asia', value: 'Asia' },
+						{ name: 'US West', value: 'US West' },
+						{ name: 'US Central', value: 'US Central' },
+						{ name: 'US East', value: 'US East' }
 					)
 					.setRequired(true)
 			)
@@ -121,6 +122,11 @@ module.exports = {
 
 				const rank = $('.prank').text();
 				const name = $('.pname').text();
+
+				if (!name) {
+					return await interaction.editReply(`${failed} That player does not have a MGA-profile`);
+				}
+
 				const avatar = $('.mcontent a img').attr('src');
 				const active = $('.pactive').text().trimEnd();
 				let inactive = parseInt(active.split(' ')[1]);
@@ -157,7 +163,7 @@ module.exports = {
 					.setTitle(`[${rank}] ${name}`)
 					.setThumbnail(avatar)
 					.setDescription(
-						`${description}\n\n[Steam Profile](${steamProfileLink + (steamId ? steamId : profile.steamID64)})`
+						`${description}\n\n[Steam Profile](${steamProfileLink + sid.getSteamID64()})`
 					)
 					.setColor('#40505c');
 
@@ -168,20 +174,20 @@ module.exports = {
 			}
 		} else if (command === 'server') {
 			const server = interaction.options.getString('location');
+			await interaction.deferReply();
 
 			try {
-				const { data } = await axios.get(serversLink + server);
+				const { data } = await axios.get(serversLink);
 				const $ = cheerio.load(data);
 
-				const name = $('.css-u0fcdd').contents().toArray()[0].data;
-				const ip = $('.css-1i1egz4 dd span').attr('title');
-				const info = $('.css-1i1egz4').children().contents().toArray();
+				const row = $('.svrow')
+					.filter((i, e) => $(e).find('.svname').text().trim().endsWith(`| ${server}`))
+					.first();
 
-				const count = info[3].data;
-				const status = info[7].data;
-
-				const players = $('.css-fj458c').contents().toArray();
-				const playtimes = $('.css-1y3vvw9 tbody tr td time').contents().toArray();
+				const name = row.find('.svname').text().trim();
+				const ip = row.find('a').attr('href').replace('steam://connect/', '');
+				const count = row.find('.svplayers').text().trim();
+				const status = count === 'OFFLINE' || ip.startsWith('0.0.0.0') ? 'offline' : 'online';
 
 				const embed = new EmbedBuilder()
 					.setTitle(name)
@@ -189,19 +195,23 @@ module.exports = {
 					.setTimestamp()
 					.setColor('#40505c');
 
-				let text = '';
+				if (status === 'online') {
+					const [host, port] = ip.split(':');
+					const players = await getPlayers(host, Number(port)).catch(() => []);
 
-				for (let i = 0; i < players.length; i++) {
-					text += `${players[i].data} - ${playtimes[i].data}\n`;
+					let text = '';
+
+					for (const player of players) {
+						if (player.name) text += `${player.name} - ${formatTime(player.duration)}\n`;
+					}
+
+					embed.addFields({ name: `Players (${count})`, value: `\`\`\`${text ? text.slice(0, 1000) : 'No players'}\`\`\`` });
 				}
 
-				embed.addFields({ name: `Players (${count})`, value: `\`\`\`${text ? text : 'No players'}\`\`\`` });
-				await interaction.reply({ embeds: [embed] });
+				await interaction.editReply({ embeds: [embed] });
 			} catch (error) {
-				await interaction.reply(
-					`${failed} There was an error while trying to fetch that MGA-server.\nTry checking this instead: ${
-						serversLink + server
-					}`
+				await interaction.editReply(
+					`${failed} There was an error while trying to fetch that MGA-server.\nTry checking this instead: ${serversLink}`
 				);
 			}
 		} else if (command === 'leaderboard') {
@@ -331,3 +341,56 @@ module.exports = {
 		}
 	}
 };
+
+// Gets the players on a TF2 server (A2S_PLAYER query)
+function getPlayers(host, port) {
+	return new Promise((resolve, reject) => {
+		const socket = dgram.createSocket('udp4');
+		const timeout = setTimeout(() => {
+			socket.close();
+			reject(new Error('Timed out'));
+		}, 4000);
+
+		const send = (challenge) => {
+			socket.send(Buffer.concat([Buffer.from([0xff, 0xff, 0xff, 0xff, 0x55]), challenge]), port, host);
+		};
+
+		socket.on('error', (error) => {
+			clearTimeout(timeout);
+			socket.close();
+			reject(error);
+		});
+
+		socket.on('message', (msg) => {
+			// Challenge response, send the request again with the challenge
+			if (msg[4] === 0x41) return send(msg.subarray(5, 9));
+			if (msg[4] !== 0x44) return;
+
+			clearTimeout(timeout);
+			socket.close();
+
+			const players = [];
+			let offset = 6;
+
+			for (let i = 0; i < msg[5]; i++) {
+				const end = msg.indexOf(0, offset + 1);
+				const name = msg.toString('utf8', offset + 1, end);
+				const duration = msg.readFloatLE(end + 5);
+				offset = end + 9;
+
+				players.push({ name, duration });
+			}
+
+			resolve(players);
+		});
+
+		send(Buffer.from([0xff, 0xff, 0xff, 0xff]));
+	});
+}
+
+function formatTime(seconds) {
+	const hours = Math.floor(seconds / 3600);
+	const minutes = Math.floor((seconds % 3600) / 60);
+
+	return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
