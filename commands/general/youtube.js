@@ -21,12 +21,12 @@ module.exports = {
         const description = details.items[0].snippet.description;
         const pfp = details.items[0].snippet.thumbnails.default.url;
 
-        const subscribers = stats.items[0].statistics.subscriberCount;
-        const views = stats.items[0].statistics.viewCount;
+        const subscribers = Number(stats.items[0].statistics.subscriberCount);
+        const views = Number(stats.items[0].statistics.viewCount);
 
         const embed = new EmbedBuilder()
             .setTitle(title)
-            .setDescription(description)
+            .setDescription(description.trim() || null)
             .setURL(`https://www.youtube.com/channel/${id}`)
             .setThumbnail(pfp)
             .addFields(
