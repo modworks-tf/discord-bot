@@ -2,6 +2,7 @@ const { MessageFlags } = require('discord.js');
 const itemData = require('../../data/items');
 const economy = require('../../util/economy');
 const items = require('../../util/items');
+const levels = require('../../util/levels');
 
 const failed = '<:failed:1109558702740078654>';
 const success = '<:success:1109558666295771228>';
@@ -21,6 +22,15 @@ module.exports = {
 
         const title = message.embeds[0].title.split(' ')[1];
         const item = itemData.find(i => i.name === title);
+
+        const tier = Math.floor((await levels.getLevel(guildId, userId)) / 5) + 1;
+
+        if (tier < item.tier) {
+            return await interaction.reply({
+                content: `${failed} You must be tier ${item.tier} to craft that item`,
+                flags: MessageFlags.Ephemeral
+            });
+        }
 
         const reqItems = Object.keys(item.required);
         const reqAmounts = Object.values(item.required);
