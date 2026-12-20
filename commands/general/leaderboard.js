@@ -64,7 +64,7 @@ module.exports = {
             let list = [];
             const results = await profileSchema.find({ guildId });
 
-            for (r of results) {
+            for (const r of results) {
                 list.push([r.userId, r.coins + r.bank.amount]);
             }
 
@@ -91,7 +91,7 @@ module.exports = {
 
             for (let c = 0; c < list.length; c++) {
                 const [userId, total] = list[c];
-                const user = await interaction.client.users.fetch(userId);
+                const user = await fetchUser(userId);
 
                 // Avatar
                 x = 104;
@@ -151,7 +151,7 @@ module.exports = {
 
             for (let c = 0; c < results.length; c++) {
                 const { userId, level = 1, xp = 0 } = results[c];
-                const user = await interaction.client.users.fetch(userId);
+                const user = await fetchUser(userId);
 
                 // Avatar
                 x = 104;
@@ -210,7 +210,7 @@ module.exports = {
 
             for (let c = 0; c < results.length; c++) {
                 const { userId, amount } = results[c];
-                const user = await interaction.client.users.fetch(userId);
+                const user = await fetchUser(userId);
 
                 // Avatar
                 x = 104;
@@ -267,7 +267,7 @@ module.exports = {
 
             for (let c = 0; c < results.length; c++) {
                 const { userId, size } = results[c];
-                const user = await interaction.client.users.fetch(userId);
+                const user = await fetchUser(userId);
 
                 // Avatar
                 x = 104;
@@ -324,7 +324,7 @@ module.exports = {
 
             for (let c = 0; c < results.length; c++) {
                 const { userId, amount } = results[c];
-                const user = await interaction.client.users.fetch(userId);
+                const user = await fetchUser(userId);
 
                 // Avatar
                 x = 104;
@@ -359,6 +359,18 @@ module.exports = {
         const attachment = new AttachmentBuilder(buffer, { name: 'leaderboard.png' });
 
         await interaction.editReply({ files: [attachment] });
+
+        // Falls back to a placeholder if the user has been deleted
+        async function fetchUser(userId) {
+            try {
+                return await interaction.client.users.fetch(userId);
+            } catch {
+                return {
+                    displayName: 'Unknown User',
+                    displayAvatarURL: () => 'https://cdn.discordapp.com/embed/avatars/0.png'
+                };
+            }
+        }
 
         function border(x, y, w, h, r) {
             if (w < 2 * r) r = w / 2;

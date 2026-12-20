@@ -57,7 +57,14 @@ module.exports = {
                 }
 
                 const { data } = await axios.get(link + steamID64);
-                const name = data.response.players[0].personaname;
+                const name = data.response.players[0]?.personaname;
+
+                if (!name) {
+                    return await interaction.reply({
+                        content: `${failed} Could not find that Steam account`,
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
 
                 await profileSchema.updateOne(
                     { guildId: interaction.guildId, userId: interaction.user.id },
@@ -68,18 +75,29 @@ module.exports = {
 
                 break;
             case 'account':
-                const accountId = interaction.options.getString('steamid64');
-                const steamAccount = new SteamID(accountId);
+                let steamAccount;
 
-                if (!steamAccount.isValidIndividual()) {
+                try {
+                    steamAccount = new SteamID(interaction.options.getString('steamid64').trim());
+                } catch {}
+
+                if (!steamAccount?.isValidIndividual()) {
                     return await interaction.reply({
                         content: `${failed} Please input a valid SteamID64`,
                         flags: MessageFlags.Ephemeral
                     });
                 }
 
+                const accountId = steamAccount.getSteamID64();
                 const { data: data2 } = await axios.get(link + accountId);
-                const name2 = data2.response.players[0].personaname;
+                const name2 = data2.response.players[0]?.personaname;
+
+                if (!name2) {
+                    return await interaction.reply({
+                        content: `${failed} Could not find that Steam account`,
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
 
                 await profileSchema.updateOne(
                     { guildId: interaction.guildId, userId: interaction.user.id },
