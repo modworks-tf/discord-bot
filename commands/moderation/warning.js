@@ -73,7 +73,7 @@ module.exports = {
             const author = interaction.user.id;
 
             if (result) {
-                time = result.warnings.length + 1;
+                time = Math.max(0, ...result.warnings.map(w => w.time)) + 1;
             }
 
             const now = Date.now();
@@ -128,9 +128,17 @@ module.exports = {
 
             try {
                 const obj = result.toObject();
-                const warning = obj.warnings[warningId - 1];
+                const index = obj.warnings.findIndex(w => w.time === warningId);
 
-                obj.warnings.splice(warningId - 1, 1);
+                if (index === -1) {
+                    return await interaction.reply({
+                        content: `${failed} This user has no warning with that case number`,
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
+
+                const warning = obj.warnings[index];
+                obj.warnings.splice(index, 1);
                 await warnSchema.updateOne({ guildId, userId }, { $set: { warnings: obj.warnings } });
 
                 interaction.client.emit('guildMemberWarnRemove', target, warning);
