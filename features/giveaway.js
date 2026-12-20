@@ -22,20 +22,25 @@ module.exports = (client) => {
 
 			const guild = client.guilds.cache.get(guildId);
 			const channel = await guild.channels.fetch(channelId);
-			const message = await channel.messages.fetch(messageId);
+			const message = await channel.messages.fetch(messageId).catch(() => null);
+
+			// The giveaway message has been deleted
+			if (!message) {
+				r.ended = true;
+				await r.save();
+				continue;
+			}
 
 			const deadline = Date.now() + 60 * 60 * 48 * 1000; // + 48 hours
 
 			const entries = [...obj.entries];
 			const winners = [];
 
-			while (winners.length < Math.min(winnerCount, obj.entries.length)) {
+			while (winners.length < winnerCount && entries.length) {
 				const i = Math.floor(Math.random() * entries.length);
-				const member = await guild.members.fetch(entries[i][0]);
+				const member = await guild.members.fetch(entries[i][0]).catch(() => null); // Member has left the server
 
-				if (!member) continue;
-
-				winners.push([entries[i][0], deadline]);
+				if (member) winners.push([entries[i][0], deadline]);
 				entries.splice(i, 1);
 			}
 
@@ -53,7 +58,7 @@ module.exports = (client) => {
 				.setTimestamp(endAt)
 				.setColor(embedColorEnd);
 
-			if (!obj.entries.length) {
+			if (!winners.length) {
 				giveawayEmbed.setDescription(`No winners\nTotal entries: \`${obj.entries.length}\``);
 			}
 
@@ -63,7 +68,7 @@ module.exports = (client) => {
 			await r.save();
 			await message.edit({ content: header, embeds: [giveawayEmbed], components: [] });
 
-			if (obj.entries.length > 0) {
+			if (winners.length > 0) {
 				if (steamTrade) {
 					await message.reply(
 						`Congratulations, ${winnerMentions}! You won **${prize}**!\nPlease use \`/prize\` to claim your prize :D`

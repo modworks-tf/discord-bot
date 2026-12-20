@@ -184,10 +184,10 @@ module.exports = {
 			}
 
 			const channel = await interaction.client.channels.fetch(channelId);
-			const message = await channel.messages.fetch(messageId);
+			const message = await channel.messages.fetch(messageId).catch(() => null); // Already deleted
 
 			try {
-				await message.delete();
+				await message?.delete();
 				await giveawaySchema.findOneAndDelete({ messageId, guildId });
 
 				await interaction.reply(`${success} Giveaway has been deleted`);
