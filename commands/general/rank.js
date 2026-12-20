@@ -28,6 +28,8 @@ module.exports = {
             });
         }
 
+        await interaction.deferReply();
+
         const level = await levels.getLevel(guildId, target.id);
         const xp = await levels.getXp(guildId, target.id);
 
@@ -130,7 +132,7 @@ module.exports = {
         const data = canvas.toBuffer('image/png');
         const attachment = new AttachmentBuilder(data, { name: 'level.png' });
 
-        await interaction.reply({ files: [attachment] });
+        await interaction.editReply({ files: [attachment] });
 
         function border(x, y, w, h, r) {
             if (w < 2 * r) r = w / 2;
