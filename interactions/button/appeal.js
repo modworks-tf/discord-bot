@@ -1,4 +1,4 @@
-const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
+const { LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 
 const appealSchema = require('../../models/banappeals');
 const { guildId } = require('../../config');
@@ -26,15 +26,14 @@ module.exports = {
 
         const banReason = new TextInputBuilder()
             .setCustomId('unbanreason')
-            .setLabel('Why should you be unbanned?')
             .setPlaceholder(placeholder)
             .setStyle(TextInputStyle.Paragraph)
             .setMaxLength(maxLengthP)
             .setRequired(true);
             
 
-        const row = new ActionRowBuilder().addComponents(banReason);
-        modal.addComponents(row);
+        const row = new LabelBuilder().setLabel('Why should you be unbanned?').setTextInputComponent(banReason);
+        modal.addLabelComponents(row);
 
         await interaction.showModal(modal);
     }

@@ -1,4 +1,4 @@
-const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require('discord.js');
+const { LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require('discord.js');
 
 const applySchema = require('../../models/apply');
 const failed = '<:failed:1109558702740078654>';
@@ -36,7 +36,6 @@ module.exports = {
 
         const ageInput = new TextInputBuilder()
             .setCustomId('age')
-            .setLabel('Age')
             .setPlaceholder(placeholder)
             .setStyle(TextInputStyle.Short)
             .setMaxLength(maxLengtS)
@@ -44,7 +43,6 @@ module.exports = {
 
         const timezoneInput = new TextInputBuilder()
             .setCustomId('timezone')
-            .setLabel('What is your timezone?')
             .setPlaceholder(placeholder)
             .setStyle(TextInputStyle.Short)
             .setMaxLength(maxLengtS)
@@ -52,7 +50,6 @@ module.exports = {
 
         const reasonInput = new TextInputBuilder()
             .setCustomId('reason')
-            .setLabel('Why do you want to become a moderator?')
             .setPlaceholder(placeholder)
             .setStyle(TextInputStyle.Paragraph)
             .setMaxLength(maxLengthP)
@@ -60,7 +57,6 @@ module.exports = {
 
         const communityInput = new TextInputBuilder()
             .setCustomId('community')
-            .setLabel('How will you help the community?')
             .setPlaceholder(placeholder)
             .setStyle(TextInputStyle.Paragraph)
             .setMaxLength(maxLengthP)
@@ -68,19 +64,18 @@ module.exports = {
 
         const jobInput = new TextInputBuilder()
             .setCustomId('job')
-            .setLabel('Do you have previous moderating experience?')
             .setPlaceholder(placeholder)
             .setStyle(TextInputStyle.Paragraph)
             .setMaxLength(maxLengthP)
             .setRequired(false);
 
-        const firstRow = new ActionRowBuilder().addComponents(ageInput);
-        const secondRow = new ActionRowBuilder().addComponents(timezoneInput);
-        const thirdRow = new ActionRowBuilder().addComponents(reasonInput);
-        const fourthRow = new ActionRowBuilder().addComponents(communityInput);
-        const fithRow = new ActionRowBuilder().addComponents(jobInput);
+        const firstRow = new LabelBuilder().setLabel('Age').setTextInputComponent(ageInput);
+        const secondRow = new LabelBuilder().setLabel('What is your timezone?').setTextInputComponent(timezoneInput);
+        const thirdRow = new LabelBuilder().setLabel('Why do you want to become a moderator?').setTextInputComponent(reasonInput);
+        const fourthRow = new LabelBuilder().setLabel('How will you help the community?').setTextInputComponent(communityInput);
+        const fithRow = new LabelBuilder().setLabel('Do you have previous moderating experience?').setTextInputComponent(jobInput);
 
-        modal.addComponents(firstRow, secondRow, thirdRow, fourthRow, fithRow);
+        modal.addLabelComponents(firstRow, secondRow, thirdRow, fourthRow, fithRow);
         await interaction.showModal(modal);
     }
 };

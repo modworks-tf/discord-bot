@@ -1,4 +1,4 @@
-const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require('discord.js');
+const { LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require('discord.js');
 const { guildId } = require('../../config');
 
 const profileSchema = require('../../models/profile');
@@ -24,15 +24,14 @@ module.exports = {
 
 		const tradeurlInput = new TextInputBuilder()
 			.setCustomId('tradeurl')
-			.setLabel('Steam trade offer URL')
 			.setPlaceholder(placeholder)
 			.setStyle(TextInputStyle.Short)
 			.setMaxLength(maxLength)
 			.setRequired(true);
 
-		const firstRow = new ActionRowBuilder().addComponents(tradeurlInput);
+		const firstRow = new LabelBuilder().setLabel('Steam trade offer URL').setTextInputComponent(tradeurlInput);
 
-		modal.addComponents(firstRow);
+		modal.addLabelComponents(firstRow);
 		await interaction.showModal(modal);
 	}
 };
