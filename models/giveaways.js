@@ -17,6 +17,7 @@ const giveawaySchema = Schema({
 	entries: { type: [[String, String]], default: [] },
 	winners: { type: [[String, Number]], default: [] },
 	claimed: { type: [String], default: [] },
+	rerolled: { type: [String], default: [] }, // Previous winners who lost the prize to a reroll
 	embedColor: { type: String, required: true },
 	embedColorEnd: { type: String, required: true },
 });

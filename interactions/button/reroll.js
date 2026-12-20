@@ -20,7 +20,7 @@ module.exports = {
 		const giveaway = await giveawaySchema.findOne({ messageId, guildId });
 		const obj = giveaway.toObject();
 
-		const { entries, winners, claimed, winnerCount, channelId, prize, embedColorEnd } = obj;
+		const { entries, winners, claimed, winnerCount, channelId, prize, embedColorEnd, rerolled } = obj;
 
 		const i = winners.findIndex((wId) => wId.includes(userId)); // old index number
 
@@ -45,13 +45,26 @@ module.exports = {
 			else return false;
 		});
 
+		if (!uniqueEntries.length) {
+			return await interaction.reply({
+				content: `${failed} There is no one else to reroll the prize to`,
+				flags: MessageFlags.Ephemeral,
+			});
+		}
+
+		// Previous winners who lost the prize are only picked if there is no one else
+		const freshEntries = uniqueEntries.filter((entrant) => !rerolled.includes(entrant[0]));
+		const pool = freshEntries.length ? freshEntries : uniqueEntries;
+
 		const newDeadline = Date.now() + 60 * 60 * 48 * 1000;
-		const newWinnerId = uniqueEntries[Math.floor(Math.random() * uniqueEntries.length)][0];
+		const newWinnerId = pool[Math.floor(Math.random() * pool.length)][0];
 
 		winners.splice(i, 1);
 		winners.push([newWinnerId, newDeadline]);
+		rerolled.push(userId);
 
 		giveaway.winners = winners;
+		giveaway.rerolled = rerolled;
 		await giveaway.save();
 
 		const guild = interaction.client.guilds.cache.get(guildId);
