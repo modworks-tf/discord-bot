@@ -64,9 +64,10 @@ module.exports = {
                 });
             }
 
-            date = `${date.split('/')[1]}/${date.split('/')[0]}/${date.split('/')[2]}`;
+            const [day, month, year] = date.split('/').map(Number);
+            date = Date.UTC(year, month - 1, day);
 
-            if (!Date.parse(date)) {
+            if (new Date(date).getUTCDate() !== day || new Date(date).getUTCMonth() !== month - 1) {
                 return await interaction.reply({
                     content: `${failed} Please input a valid future date`,
                     flags: MessageFlags.Ephemeral
@@ -76,14 +77,17 @@ module.exports = {
             const timeOfDay = interaction.options.getString('time_of_day');
             const timeRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
 
-            if (!timeRegex.test(timeOfDay) || !Date.parse(`${date}-${timeOfDay}`)) {
+            if (!timeRegex.test(timeOfDay)) {
                 return await interaction.reply({
                     content: `${failed} Please input a valid time in the format: HH:MM`,
                     flags: MessageFlags.Ephemeral
                 });
             }
 
-            if (Date.parse(`${date}-${timeOfDay}`) < Date.now()) {
+            const [hours, minutes] = timeOfDay.split(':').map(Number);
+            const remindDate = date + (hours * 60 + minutes) * 60 * 1000;
+
+            if (remindDate < Date.now()) {
                 return await interaction.reply({
                     content: `${failed} Please input a valid future date and time`,
                     flags: MessageFlags.Ephemeral
@@ -91,7 +95,6 @@ module.exports = {
             }
 
             const title = interaction.options.getString('title');
-            const remindDate = new Date(`${date}-${timeOfDay}`).getTime();
 
             await new remindSchema({ userId, title, time: remindDate }).save();
             await interaction.reply(`${success} New reminder <t:${Math.ceil(remindDate / 1000)}:R>`);
